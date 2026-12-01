@@ -3,8 +3,9 @@ use std::{str::FromStr, thread, time::Duration};
 use poise::{ChoiceParameter, CreateReply, SlashArgument};
 use serenity::{all::prelude::CacheHttp, builder::EditMessage, model::id::{GuildId, MessageId}};
 
-use crate::{constants::{CANNOT_GET_GUILD_ID, GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context}, games::{Gamba, Reaction}, util::ContextExtensions};
+use crate::{constants::{CANNOT_GET_GUILD_ID, GAMBA_ERR_DAILY_NOT_ROLLED, GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context}, games::{Gamba, Reaction}, util::ContextExtensions};
 
+/// Initiate a gamba roll
 #[poise::command(slash_command)]
 pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
     let user = ctx.author();
@@ -49,7 +50,7 @@ pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
             },
             None => {
                 println!("Creating gamba game");
-                let gamba_instance = gamba.create_instance(
+                let gamba_instance = gamba.running_instance(
                     ctx,
                     channel.id,
                     message_id);
@@ -79,8 +80,11 @@ pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
     Ok(())
 }
 
+/// Claim a gamba lootbox
 #[poise::command(slash_command)]
-pub async fn claim(ctx: Context<'_>, emoji: String) -> Result<(), BotError> {
+pub async fn claim(
+    ctx: Context<'_>,
+    #[description = "Emoji of lootbox"] emoji: String) -> Result<(), BotError> {
     let reaction = Reaction::from_str(&emoji)?;
 
     let user = ctx.author();
@@ -108,6 +112,7 @@ pub async fn claim(ctx: Context<'_>, emoji: String) -> Result<(), BotError> {
     result
 }
 
+/// Reset your roll and claim once a day.
 #[poise::command(slash_command)]
 pub async fn apply_daily(ctx: Context<'_>) -> Result<(), BotError> {
     let user = ctx.author();
@@ -121,14 +126,20 @@ pub async fn apply_daily(ctx: Context<'_>) -> Result<(), BotError> {
             .data()
             .gamba();
 
-        match gamba
-            .games()
+        let mut gamba_games = gamba.games();
+
+        match gamba_games
             .get_mut(&guild_id) {
             Some(gamba_game) => gamba_game.game_context
                 .lock()
                 .unwrap().game_state
                 .apply_daily(&user.id, gamba.game()),
-            None => Err(GAMBA_ERR_NOT_RUNNING.into())
+            None => {
+                let gamba_instance = gamba.new_instance();
+                gamba_games.insert(guild_id, gamba_instance);
+
+                Err(GAMBA_ERR_DAILY_NOT_ROLLED.into())
+            }
         }
     };
 
@@ -137,6 +148,7 @@ pub async fn apply_daily(ctx: Context<'_>) -> Result<(), BotError> {
     Ok(())
 }
 
+/// Gamba information
 #[poise::command(slash_command)]
 pub async fn gamba_info(
     ctx: Context<'_>,
@@ -145,25 +157,35 @@ pub async fn gamba_info(
         .guild_id()
         .ok_or(CANNOT_GET_GUILD_ID)?;
 
-    let result: Result<String, BotError> = {
+    let result: String = {
         let gamba = ctx
             .data()
             .gamba();
 
-        match gamba
-            .games()
+        let mut gamba_games = gamba.games();
+
+        match gamba_games
             .get_mut(&guild_id) {
-            Some(gamba_game) => {
-                Ok(gamba_game.game_context
+            Some(gamba_game) => gamba_game.game_context
+                .lock()
+                .unwrap().game_state
+                .get_info(option, gamba.game()),
+            None => {
+                let gamba_instance = gamba.new_instance();
+
+                let info = gamba_instance.game_context
                     .lock()
                     .unwrap().game_state
-                    .get_info(option, gamba.game()))
-            },
-            None => Err(GAMBA_ERR_NOT_RUNNING.into())
+                    .get_info(option, gamba.game());
+
+                gamba_games.insert(guild_id, gamba_instance);
+
+                info
+            }
         }
     };
 
-    ctx.say_from_result(result).await?;
+    ctx.say(result).await?;
 
     Ok(())
 }
@@ -171,5 +193,7 @@ pub async fn gamba_info(
 #[derive(ChoiceParameter)]
 pub enum GambaInfoOption {
     LootPool,
-    NextReset
+    NextReset,
+    Rarities,
+    HowToPlay,
 }

@@ -43,7 +43,7 @@ pub async fn bot_startup() -> Result<(), BotError> {
                 gamba::apply_daily(),
                 // Pokemon
                 pokemon::pokedraw(),
-                pokemon::get_pokemon_species_by_id(),
+                //pokemon::get_pokemon_species_by_id(),
                 // Admin
                 admin::reset_loot_pool()
             ],
@@ -67,6 +67,7 @@ pub async fn bot_startup() -> Result<(), BotError> {
         })
         .setup(move |ctx, _, fw| {
             Box::pin(async move {
+
                 poise::builtins::register_globally(ctx, &fw.options().commands).await?;
 
                 Ok(BotState::new())

@@ -23,7 +23,7 @@ impl Game<FishingData, FishingState> for Fishing {
     }
 
     fn game_type() -> game::GameType {
-        game::GameType::Refreshed(600)
+        game::GameType::Refreshed(15)
     }
 
     fn initialize_state(&self, _game_data: &FishingData) -> FishingState {
@@ -197,7 +197,7 @@ impl FishingState {
             })
             .collect();
 
-        vec![vec![self.list_players()], rows, vec![String::from("(type `/join_fishing` to join)")]]
+        vec![vec![self.list_players()], rows]
             .concat()
             .concat()
     }

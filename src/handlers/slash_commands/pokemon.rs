@@ -2,8 +2,14 @@ use rand::random_range;
 
 use crate::{data::{BotError, Context}, services::pokemon_api::{self, request::pokemon::{get_pokemon_count, get_pokemon_species}}, util::{StringExtensions, VecExtensions}};
 
+/// Draw a random Pokemon from memory
+///
+/// This command queries the PokeApi Pokemon-Species endpoint and can return
+/// alternate forms if they exist.
 #[poise::command(slash_command)] 
 pub async fn pokedraw(ctx: Context<'_>) -> Result<(), BotError> {
+    ctx.defer().await?;
+
     let user = &ctx.author().name;
 
     let pokemon_count = get_pokemon_count().await?;
@@ -27,6 +33,7 @@ pub async fn pokedraw(ctx: Context<'_>) -> Result<(), BotError> {
 
 #[poise::command(slash_command)] 
 pub async fn get_pokemon_species_by_id(ctx: Context<'_>, pokemon_id: u16) -> Result<(), BotError> {
+    ctx.defer().await?;
 
     let pokemon = get_pokemon_species(pokemon_id).await?;
 

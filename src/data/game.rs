@@ -42,8 +42,8 @@ pub struct BotGame<G: Game<D, S>, D: GameData, S: GameState> {
 
 pub struct GameInstance<D: GameData, S: GameState> {
     pub game_context: Arc<Mutex<GameContext<D, S>>>,
-    game_receiver: JoinHandle<()>,
-    game_loop: JoinHandle<()>,
+    game_receiver: Option<JoinHandle<()>>,
+    game_loop: Option<JoinHandle<()>>,
     sender: Sender<CreateReply>,
 }
 

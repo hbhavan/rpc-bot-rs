@@ -10,10 +10,16 @@ impl LootBox {
 
         (0..pool_size)
             .into_iter()
-            .map(|_| Arc::new(LootBox {
-                rarity: Rarity::from_u16(rand::random_range(0..MAX_RARITY_VALUE))
-            }))
+            .map(|_| Arc::new(Self::from_rarity(
+                Rarity::from_u16(rand::random_range(0..MAX_RARITY_VALUE))
+            )))
             .collect()
+    }
+
+    pub fn from_rarity(rarity: Rarity) -> Self {
+        Self {
+            rarity
+        }
     }
 
     pub fn get_rarity(&self) -> Rarity {

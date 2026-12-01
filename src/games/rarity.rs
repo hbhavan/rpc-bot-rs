@@ -1,4 +1,4 @@
-use std::cmp::Ordering;
+use std::{cmp::Ordering, fmt::Display};
 
 pub const MAX_RARITY_VALUE: u16 = 2016;
 
@@ -72,3 +72,21 @@ impl PartialOrd for Rarity {
 }
 
 impl Eq for Rarity { }
+
+impl Display for Rarity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use Rarity::*;
+
+        let s = match self {
+            Common => "Common",
+            Rare => "Rare",
+            SuperRare => "Super Rare",
+            UltraRare => "Ultra Rare",
+            Epic => "Epic",
+            Legendary => "Legendary",
+            NoRarity => ""
+        };
+
+        f.write_str(s)
+    }
+}

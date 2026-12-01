@@ -44,7 +44,31 @@ where
         }
     }
 
-    pub fn create_instance(
+    pub fn new_instance(
+        &self,
+    ) -> GameInstance<D, S> {
+        let game_data = D::default();
+        let game_state = self.game.initialize_state(&game_data);
+
+        let now = Instant::now();
+
+        let game_context = Arc::new(Mutex::new(GameContext {
+            game_data,
+            game_state,
+            last_updated: now
+        }));
+
+        let (tx, _) = watch::channel(CreateReply::default());
+
+        GameInstance {
+            game_context,
+            game_receiver: None,
+            game_loop: None,
+            sender: tx
+        }
+    }
+
+    pub fn running_instance(
         &self,
         ctx: Context<'_>,
         channel_id: ChannelId,
@@ -80,8 +104,8 @@ where
 
         GameInstance {
             game_context,
-            game_receiver,
-            game_loop,
+            game_receiver: Some(game_receiver),
+            game_loop: Some(game_loop),
             sender: tx
         }
     }
@@ -93,7 +117,7 @@ where
         channel_id: ChannelId,
         message_id: MessageId,
     ) -> Result<(), BotError> {
-        if !game_instance.game_loop.is_finished() {
+        if game_instance.is_running() {
             return Err(BOT_GAME_ERR_GAME_NOT_OVER.into());
         }
 
@@ -108,12 +132,12 @@ where
             message_id,
             rx);
 
-        game_instance.game_receiver = game_receiver;
+        game_instance.game_receiver = Some(game_receiver);
 
-        game_instance.game_loop = Self::create_game_loop(
+        game_instance.game_loop = Some(Self::create_game_loop(
             tx,
             game_instance.game_context.clone(),
-            G::game_type());
+            G::game_type()));
 
         Ok(())
     }
@@ -127,8 +151,7 @@ where
             .unwrap()
             .get(&guild_id) {
             Some(g) => {
-                g.game_receiver.abort();
-                g.game_loop.abort();
+                g.end();
 
                 Ok(())
             },
@@ -207,7 +230,20 @@ where
 
 impl<D: GameData, S: GameState> GameInstance<D, S> {
     pub fn is_running(&self) -> bool {
-        !self.game_loop.is_finished()
+        match self.game_loop {
+            Some(ref game_loop) => !game_loop.is_finished(),
+            None => false
+        }
+    }
+
+    pub fn end(&self) {
+        if let Some(ref game_receiver) = self.game_receiver {
+            game_receiver.abort();
+        }
+
+        if let Some(ref game_loop) = self.game_loop {
+            game_loop.abort();
+        }
     }
 }
 

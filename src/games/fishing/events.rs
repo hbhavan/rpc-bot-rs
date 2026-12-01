@@ -83,7 +83,7 @@ impl TickAdvance<FishingData, FishingState> for RenderPond {
         let pond = game_state.render_pond(game_data);
 
         let reply = poise::CreateReply::default()
-            .content(&pond)
+            .content(format!("{pond}\n(type `/join_fishing` to join)"))
             .components(vec![
                 CreateActionRow::Buttons(vec![
                     CreateButton::new(CAST_LURE)

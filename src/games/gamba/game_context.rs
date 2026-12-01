@@ -246,13 +246,13 @@ impl GambaState {
 
     fn can_use_daily(&self, user_id: &UserId) -> Result<(), BotError> {
         if self.loot_pool.len() == 0 {
-            Err("The loot pool is empty".into())
+            Err(GAMBA_ERR_LOOT_POOL_EMPTY.into())
         } else if self.dailies.contains(user_id) {
-            Err("You have already reset your daily".into())
+            Err(GAMBA_ERR_DAILY_ALREADY_USED.into())
         } else if !self.pulls.contains(user_id) {
-            Err("You have not used your roll yet".into())
+            Err(GAMBA_ERR_DAILY_NOT_ROLLED.into())
         } else if !self.claims.contains(user_id) {
-            Err("You have not used your claim yet".into())
+            Err(GAMBA_ERR_DAILY_NOT_CLAIMED.into())
         } else {
             Ok(())
         }
@@ -261,7 +261,9 @@ impl GambaState {
     pub fn get_info(&mut self, gamba_info_option: GambaInfoOption, gamba: &Gamba) -> String {
         match gamba_info_option {
             GambaInfoOption::LootPool => self.get_loot_pool(gamba),
-            GambaInfoOption::NextReset => self.get_next_reset(gamba)
+            GambaInfoOption::NextReset => self.get_next_reset(gamba),
+            GambaInfoOption::Rarities => Self::rarities(),
+            GambaInfoOption::HowToPlay => Self::how_to_play(),
         }
     }
 
@@ -312,7 +314,7 @@ impl GambaState {
                     0 => String::from("There are no loot boxes left"),
                     _ => gamba_rolls
                         .iter()
-                        .map(|g| { format!("{} => {}\n", g.0, g.1) })
+                        .map(|g| { format!("`{} [ {} ]`\n", g.0, g.1) })
                         .collect()
                 }
             },
@@ -320,5 +322,32 @@ impl GambaState {
         };
 
         EditMessage::new().content(msg)
+    }
+
+    fn rarities() -> String {
+        Rarity::rarities()
+            .iter()
+            .map(|r| {
+                let l = LootBox::from_rarity(r.clone());
+
+                format!("{l} - {r}\n")
+            })
+            .collect()
+    }
+
+    fn how_to_play() -> String {
+            format!("
+## Basics:\n
+The loot pool refreshes every hour with ***{GAMBA_LOOT_POOL_SIZE} loot boxes***.
+To initiate a roll, use the command `/gamba`. After loading, users will have ***{GAMBA_DURATION_SECONDS} seconds*** to claim one of the {GAMBA_PULL_SIZE} loot boxes pulled from the pool.
+After the roll has elapsed, the loot boxes will be opened and the respective winners will be awarded points based on the rarity of the box.
+To claim, use the command `/claim` and the corresponding emoji of the lootbox (ex: `/claim 🧼`).
+## Rules:
+A user can only claim once during each loot pool cycle. Failed attempts do not consume your claim. An additional claim can be made once a day by using `/apply_daily`.
+Once a loot box in a roll has been claimed, it cannot be claimed by anyone else.
+## Additional Info:
+Use `/apply_daily` to reset your current roll and claim. **Only works if you have used your roll and claim.**
+Use `/gamba_info` to display the current loot pool, when the next reset will occur, and the available rarities.
+Use `/gamba_points` to display your current points or everyone else's points.")
     }
 }
