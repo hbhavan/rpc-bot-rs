@@ -1,6 +1,5 @@
 use crate::{constants::{CANNOT_GET_GUILD_ID, GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context}, games::{LootBox, game_context}};
 
-
 #[poise::command(
     slash_command,
     hide_in_help,

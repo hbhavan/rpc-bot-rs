@@ -199,8 +199,8 @@ impl GambaState {
         job::refresh_from_timestamp(
             &mut self.last_loot_pool_update,
             timestamp,
-            || (self.loot_pool, self.pulls) = 
-                (LootBox::generate_loot_pool(), HashSet::new()))
+            || (self.loot_pool, self.pulls, self.claims) = 
+                (LootBox::generate_loot_pool(), HashSet::new(), HashSet::new()))
     }
 
     pub fn is_winner(

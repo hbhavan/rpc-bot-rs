@@ -1,11 +1,10 @@
 use std::{collections::HashSet, env, num::ParseIntError};
 
-use handlers::*;
 use poise::{Framework, FrameworkContext};
 use serenity::{builder::{CreateInteractionResponse, CreateInteractionResponseMessage}, client::FullEvent::{self, CacheReady, InteractionCreate}, model::{application::Interaction::Component, id::UserId}, prelude::*};
-use slash_commands::*;
+use crate::handlers::{ping, prefix_commands::bullshite, slash_commands::*};
 
-use crate::{constants::env::*, data::{BotError, BotState, bot_err}, handlers::{self, prefix_commands::admin, slash_commands::gamba::gamba}};
+use crate::{constants::env::*, data::{BotError, BotState, bot_err}};
 
 pub async fn bot_startup() -> Result<(), BotError> {
     println!("Starting bot");
@@ -27,6 +26,7 @@ pub async fn bot_startup() -> Result<(), BotError> {
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: vec! [
+                bullshite::bullshite(),
                 // Counter
                 //counter::start_count(),
                 //counter::end_count(),
@@ -47,6 +47,10 @@ pub async fn bot_startup() -> Result<(), BotError> {
                 // Admin
                 admin::reset_loot_pool()
             ],
+            prefix_options: poise::PrefixFrameworkOptions { 
+                prefix: Some(String::from("!")),
+                ..Default::default()
+            },
             event_handler: |ctx, event, framework, data| {
                 Box::pin(event_handler(ctx, event, framework, data))
             },
