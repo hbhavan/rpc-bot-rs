@@ -8,9 +8,9 @@ use crate::{constants::{CANNOT_GET_GUILD_ID, GAMBA_ERR_DAILY_NOT_ROLLED, GAMBA_E
 /// Initiate a gamba roll
 #[poise::command(slash_command)]
 pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
-    let user = ctx.author();
-
     ctx.defer().await?;
+
+    let user = ctx.author();
 
     println!("Starting gamba for {}", user.name);
 
@@ -84,7 +84,10 @@ pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
 #[poise::command(slash_command)]
 pub async fn claim(
     ctx: Context<'_>,
-    #[description = "Emoji of lootbox"] emoji: String) -> Result<(), BotError> {
+    #[description = "Emoji of lootbox"] emoji: String
+) -> Result<(), BotError> {
+    ctx.defer().await?;
+
     let reaction = Reaction::from_str(&emoji)?;
 
     let user = ctx.author();
@@ -115,6 +118,8 @@ pub async fn claim(
 /// Reset your roll and claim once a day.
 #[poise::command(slash_command)]
 pub async fn apply_daily(ctx: Context<'_>) -> Result<(), BotError> {
+    ctx.defer().await?;
+
     let user = ctx.author();
 
     let guild_id = ctx
@@ -152,7 +157,10 @@ pub async fn apply_daily(ctx: Context<'_>) -> Result<(), BotError> {
 #[poise::command(slash_command)]
 pub async fn gamba_info(
     ctx: Context<'_>,
-    option: GambaInfoOption) -> Result<(), BotError> {
+    option: GambaInfoOption
+) -> Result<(), BotError> {
+    ctx.defer().await?;
+
     let guild_id = ctx
         .guild_id()
         .ok_or(CANNOT_GET_GUILD_ID)?;
