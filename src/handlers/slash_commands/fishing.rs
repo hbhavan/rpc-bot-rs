@@ -104,6 +104,10 @@ pub async fn join_fishing(ctx: Context<'_>) -> Result<(), BotError> {
             .fishing()
             .games()
             .get_mut(&guild_id)
+            .and_then(|g| match g.is_running() {
+                true => Some(g),
+                false => None
+            })
             .ok_or(NO_FISHING_GAME)?.game_context
             .lock()
             .unwrap()

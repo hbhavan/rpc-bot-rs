@@ -1,8 +1,8 @@
-use std::{collections::HashSet, env, num::ParseIntError};
+use std::{collections::HashSet, env, num::ParseIntError, time::Duration};
 
 use poise::{Framework, FrameworkContext};
-use serenity::{builder::{CreateInteractionResponse, CreateInteractionResponseMessage}, client::FullEvent::{self, CacheReady, InteractionCreate}, model::{application::Interaction::Component, id::UserId}, prelude::*};
-use crate::handlers::{ping, prefix_commands::bullshite, slash_commands::*};
+use serenity::{builder::{CreateInteractionResponse, CreateInteractionResponseMessage}, cache::Settings, client::FullEvent::{self, CacheReady, InteractionCreate, MessageDelete}, model::{application::Interaction::Component, id::UserId}, prelude::*};
+use crate::handlers::{message_handlers::i_saw_what_you_deleted::i_saw_what_you_deleted, ping, prefix_commands::bullshite, slash_commands::*};
 
 use crate::{constants::env::*, data::{BotError, BotState, bot_err}};
 
@@ -79,8 +79,13 @@ pub async fn bot_startup() -> Result<(), BotError> {
         })
         .build();
 
+    let mut cache_settings = Settings::default();
+    cache_settings.max_messages = 20;
+    cache_settings.cache_users = true;
+
     Client::builder(&token, intents)
         .event_handler(ping::Ping)
+        .cache_settings(cache_settings)
         .framework(framework).await?
         .start().await?;
 
@@ -125,6 +130,10 @@ async fn event_handler(
 
         press.create_response(ctx, rsp).await?;
     };
+
+    if let MessageDelete { channel_id, deleted_message_id, guild_id: _ } = event {
+        i_saw_what_you_deleted(ctx, channel_id, deleted_message_id).await?;
+    }
 
     Ok(())
 }

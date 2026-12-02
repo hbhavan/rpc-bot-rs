@@ -23,7 +23,7 @@ impl Game<FishingData, FishingState> for Fishing {
     }
 
     fn game_type() -> game::GameType {
-        game::GameType::Refreshed(15)
+        game::GameType::Refreshed(600)
     }
 
     fn initialize_state(&self, _game_data: &FishingData) -> FishingState {

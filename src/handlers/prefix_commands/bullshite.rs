@@ -2,7 +2,7 @@ use crate::data::{BotError, Context};
 
 #[poise::command(prefix_command)]
 pub async fn bullshite(ctx: Context<'_>) -> Result<(), BotError> {
-    ctx.defer();
+    ctx.defer().await?;
 
     let bullshite = rand::random_bool(0.5);
 
