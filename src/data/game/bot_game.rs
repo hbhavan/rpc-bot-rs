@@ -13,9 +13,9 @@ where
     D: GameData + 'static,
     S: GameState + 'static,
 {
-    pub fn new() -> Self {
+    pub fn new(observer: Arc<Observer>) -> Self {
         Self {
-            game: G::new(),
+            game: G::new(observer),
             games: Arc::new(Mutex::new(HashMap::new())),
         }
     }
@@ -88,8 +88,8 @@ where
         let task_context = Arc::clone(&game_context);
 
         let http = ctx.serenity_context().http.clone();
-
         let (tx, rx) = watch::channel(CreateReply::default());
+        let observer = ctx.data().observer();
 
         let game_receiver = Self::spawn_message_receiver(
             http.clone(), 
@@ -100,7 +100,8 @@ where
         let game_loop = Self::create_game_loop(
             tx.clone(),
             task_context,
-            G::game_type());
+            G::game_type(),
+            observer);
 
         GameInstance {
             game_context,
@@ -123,6 +124,7 @@ where
 
         let (tx, rx) = watch::channel(CreateReply::default());
         let http = ctx.serenity_context().http.clone();
+        let observer = ctx.data().observer();
 
         game_instance.sender = tx.clone();
 
@@ -137,7 +139,8 @@ where
         game_instance.game_loop = Some(Self::create_game_loop(
             tx,
             game_instance.game_context.clone(),
-            G::game_type()));
+            G::game_type(),
+            observer));
 
         Ok(())
     }
@@ -162,9 +165,10 @@ where
     fn create_game_loop(
         tx: Sender<CreateReply>,
         task_context: Arc<Mutex<GameContext<D, S>>>,
-        game_type: GameType
+        game_type: GameType,
+        observer: Arc<Observer>
     ) -> JoinHandle<()> {
-        let mut events = G::get_events(tx.clone());
+        let mut events = G::get_events(tx.clone(), observer);
 
         task_context
             .lock()
@@ -252,7 +256,6 @@ impl<D: GameData, S: GameState> GameContext<D, S> {
         &mut self,
         interaction: impl FnOnce(&mut Self) -> R
     ) -> R {
-        println!("Refreshing last update");
         self.last_updated = Instant::now();
 
         interaction(self)

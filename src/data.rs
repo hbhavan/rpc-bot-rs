@@ -4,6 +4,7 @@ pub mod button_handler;
 pub mod context;
 pub mod game;
 pub mod job;
+pub mod observer;
 
 pub use bot_state::*;
 pub use button_handler::*;

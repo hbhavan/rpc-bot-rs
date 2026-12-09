@@ -2,14 +2,14 @@ use std::{collections::HashMap, sync::{Arc, Mutex}, time::{Duration, Instant}};
 use poise::CreateReply;
 use serenity::model::{id::GuildId, user::User};
 use tokio::{sync::watch::Sender, task::JoinHandle, time::interval};
-use crate::{constants::{BOT_EVENTS_EVERY_TICK, BOT_EVENTS_MINUTE, BOT_EVENTS_START_IMMEDIATELY}, data::BotError};
+use crate::{constants::{BOT_EVENTS_EVERY_TICK, BOT_EVENTS_MINUTE, BOT_EVENTS_START_IMMEDIATELY}, data::{BotError, observer::{self, Observer}}};
 
 pub trait Game<D: GameData, S: GameState> {
-    fn new() -> Self;
+    fn new(observer: Arc<Observer>) -> Self;
 
     fn initialize_state(&self, game_data: &D) -> S;
 
-    fn get_events(tx: Sender<CreateReply>) -> Vec<Box<dyn TickAdvance<D, S>>>;
+    fn get_events(tx: Sender<CreateReply>, observer: Arc<Observer>) -> Vec<Box<dyn TickAdvance<D, S>>>;
 
     fn game_type() -> GameType;
 

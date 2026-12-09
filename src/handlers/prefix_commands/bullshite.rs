@@ -1,8 +1,8 @@
-use crate::data::{BotError, Context};
+use crate::{data::{BotError, Context}, util::context::get_context_data};
 
 #[poise::command(prefix_command)]
 pub async fn bullshite(ctx: Context<'_>) -> Result<(), BotError> {
-    ctx.defer().await?;
+    let (_, _, _) = get_context_data(&ctx).await?;
 
     let bullshite = rand::random_bool(0.5);
 

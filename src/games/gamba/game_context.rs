@@ -6,39 +6,54 @@ use serenity::{builder::EditMessage, model::{user::User}};
 use tokio::sync::watch::Sender;
 
 use super::*;
-use crate::{constants::*, data::{BotError, Game, GameContext, LogTick, TickAdvance, job}, handlers::slash_commands::gamba::GambaInfoOption, util::VecExtensions};
+use crate::{constants::*, data::{BotError, Game, GameContext, LogTick, TickAdvance, job, observer::{self, Notification::Job, Observer}}, handlers::slash_commands::gamba::GambaInfoOption, util::VecExtensions};
 
-struct LootPoolRefresh(Arc<Mutex<Instant>>);
-struct DailyRefresh(Arc<Mutex<Instant>>);
+struct LootPoolRefresh{
+    timestamp: Arc<Mutex<Instant>>,
+    observer: Arc<Observer>
+}
+struct DailyRefresh{
+    timestamp: Arc<Mutex<Instant>>,
+    observer: Arc<Observer>
+}
 
 impl AsyncTask for LootPoolRefresh {
     async fn run(&self) {
-        println!("Restting loot pool timestamp");
+        let now = Instant::now();
 
-        let mut timestamp = self.0
+        self.observer.emit(Job {
+            job_name: String::from("Loot Pool Refresh"),
+            data: format!("{:?}", now)
+        });
+        let mut timestamp = self.timestamp
             .lock()
             .unwrap();
 
-        *timestamp = Instant::now();
+        *timestamp = now;
     }
 }
 
 impl AsyncTask for DailyRefresh {
     async fn run(&self) {
-        println!("Restting daily timestamp");
-        
-        let mut timestamp = self.0
+        let now = Instant::now();
+
+        self.observer.emit(Job {
+            job_name: String::from("Daily Refresh"),
+            data: format!("{:?}", now)
+        });
+
+        let mut timestamp = self.timestamp
             .lock()
             .unwrap();
 
-        *timestamp = Instant::now()
+        *timestamp = now
     }
 }
 
 impl Gamba { }
 
 impl Game<GambaData, GambaState> for Gamba {
-    fn new() -> Self {
+    fn new(observer: Arc<Observer>) -> Self {
         let mut scheduler = Scheduler::tokio_scheduler_with_current();
 
         let now = Arc::new(Mutex::new(Instant::now()));
@@ -46,14 +61,20 @@ impl Game<GambaData, GambaState> for Gamba {
         let loot_pool_refresh_timestamp = Arc::clone(&now);
 
         scheduler.add_async_task(
-            DailyRefresh(daily_refresh_timestamp.clone()), 
-            periodically::CronSchedule::from_cron_str("0 0 0 * * *")
-                .expect(GAMBA_ERR_INVALID_DAILY_REFRESH_CRON.into()));
-
-        scheduler.add_async_task(
-            LootPoolRefresh(loot_pool_refresh_timestamp.clone()), 
+            LootPoolRefresh {
+                timestamp: loot_pool_refresh_timestamp.clone(),
+                observer: observer.clone() 
+            }, 
             periodically::CronSchedule::from_cron_str("0 0 * * * *")
                 .expect(GAMBA_ERR_INVALID_LOOT_POOL_REFRESH_CRON.into()));
+
+        scheduler.add_async_task(
+            DailyRefresh {
+                timestamp: daily_refresh_timestamp.clone(),
+                observer: observer.clone() 
+            }, 
+            periodically::CronSchedule::from_cron_str("0 0 0 * * *")
+                .expect(GAMBA_ERR_INVALID_DAILY_REFRESH_CRON.into()));
 
         Self {
             daily_refresh_timestamp,
@@ -61,11 +82,8 @@ impl Game<GambaData, GambaState> for Gamba {
         }
     }
 
-    fn get_events(tx: Sender<CreateReply>) -> Vec<Box<dyn TickAdvance<GambaData, GambaState>>> {
-        vec![
-            Box::new(LogTick),
-            //Box::new(HandleGamba(tx))
-        ]
+    fn get_events(_: Sender<CreateReply>, observer: Arc<Observer>) -> Vec<Box<dyn TickAdvance<GambaData, GambaState>>> {
+        vec![ Box::new(LogTick(observer)) ]
     }
 
     fn game_type() -> crate::data::GameType {
@@ -137,7 +155,6 @@ impl GambaState {
 
         let gamba_pull_size = GAMBA_PULL_SIZE;
 
-        println!("Getting loot pool");
         self.refresh_loot_pool(gamba);
 
         let reactions = Reaction::reactions().pull(gamba_pull_size);
@@ -147,16 +164,13 @@ impl GambaState {
             .iter()
             .zip(loot_boxes);
 
-        println!("Inserting to gamba rolls");
         let mut gamba_rolls = HashMap::new();
         for (reaction, loot_box) in rolls {
             gamba_rolls.insert(reaction.clone(), loot_box.clone());
         }
 
-        println!("Activating gamba");
         self.gamba_mode = GambaMode::Active { gamba_rolls, winners: HashMap::new() };
 
-        println!("Sending update");
         Ok(self.render_gamba_roll())
     }
 
@@ -298,11 +312,6 @@ impl GambaState {
         let minutes_passed = seconds_passed / 60;
 
         let minutes_left = 60 - minutes_passed;
-
-        println!("Seconds passed: {:6}| Minutes passed: {:2}| Minutes left: {:2}",
-            seconds_passed,
-            minutes_passed,
-            minutes_left);
 
         format!("{} minutes", minutes_left)
     }

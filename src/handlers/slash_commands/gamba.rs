@@ -1,24 +1,14 @@
 use std::{str::FromStr, thread, time::Duration};
 
-use poise::{ChoiceParameter, CreateReply, SlashArgument};
+use poise::{ChoiceParameter, SlashArgument};
 use serenity::{all::prelude::CacheHttp, builder::EditMessage, model::id::{GuildId, MessageId}};
 
-use crate::{constants::{CANNOT_GET_GUILD_ID, GAMBA_ERR_DAILY_NOT_ROLLED, GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context}, games::{Gamba, Reaction}, util::ContextExtensions};
+use crate::{constants::{GAMBA_ERR_DAILY_NOT_ROLLED, GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context, observer::Notification}, games::{Gamba, Reaction}, util::{ContextExtensions, context::get_context_data}};
 
 /// Initiate a gamba roll
 #[poise::command(slash_command)]
 pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
-    ctx.defer().await?;
-
-    let user = ctx.author();
-
-    println!("Starting gamba for {}", user.name);
-
-    let channel = ctx.guild_channel().await.unwrap();
-
-    let guild_id = ctx
-        .guild_id()
-        .ok_or(CANNOT_GET_GUILD_ID)?;
+    let (guild_id, channel_id, user) = get_context_data(&ctx).await?;
 
     let message_id = ctx
         .say("Starting gamba roll").await?
@@ -34,7 +24,6 @@ pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
             
         match gamba_games.get_mut(&guild_id) {
             Some(gamba_instance) => {
-                println!("Gamba instance found");
                 let result = gamba_instance.game_context
                     .lock()
                     .unwrap().game_state
@@ -44,24 +33,21 @@ pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
                     .restart(
                         gamba_instance,
                         ctx,
-                        channel.id.clone(),
+                        channel_id.clone(),
                         message_id.clone())
                     .map(|_| g))
             },
             None => {
-                println!("Creating gamba game");
                 let gamba_instance = gamba.running_instance(
                     ctx,
-                    channel.id,
+                    channel_id,
                     message_id);
 
-                println!("Initiating gamba roll");
                 let result = gamba_instance.game_context
                     .lock()
                     .unwrap().game_state
                     .initiate_gamba(&user.id, gamba.game());
 
-                println!("Inserting gamba game");
                 gamba_games.insert(guild_id, gamba_instance);
 
                 result
@@ -69,7 +55,7 @@ pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
         }
     };
 
-    channel.edit_message(
+    channel_id.edit_message(
         ctx.http(),
         message_id, 
         match result {
@@ -86,15 +72,9 @@ pub async fn claim(
     ctx: Context<'_>,
     #[description = "Emoji of lootbox"] emoji: String
 ) -> Result<(), BotError> {
-    ctx.defer().await?;
+    let (guild_id, _, user) = get_context_data(&ctx).await?;
 
     let reaction = Reaction::from_str(&emoji)?;
-
-    let user = ctx.author();
-
-    let guild_id = ctx
-        .guild_id()
-        .ok_or(CANNOT_GET_GUILD_ID)?;
 
     let result = ctx
         .data()
@@ -118,13 +98,7 @@ pub async fn claim(
 /// Reset your roll and claim once a day.
 #[poise::command(slash_command)]
 pub async fn apply_daily(ctx: Context<'_>) -> Result<(), BotError> {
-    ctx.defer().await?;
-
-    let user = ctx.author();
-
-    let guild_id = ctx
-        .guild_id()
-        .ok_or(CANNOT_GET_GUILD_ID)?;
+    let (guild_id, _, user) = get_context_data(&ctx).await?;
 
     let result: Result<(), BotError> = {
         let gamba = ctx
@@ -159,11 +133,7 @@ pub async fn gamba_info(
     ctx: Context<'_>,
     option: GambaInfoOption
 ) -> Result<(), BotError> {
-    ctx.defer().await?;
-
-    let guild_id = ctx
-        .guild_id()
-        .ok_or(CANNOT_GET_GUILD_ID)?;
+    let (guild_id, _, _) = get_context_data(&ctx).await?;
 
     let result: String = {
         let gamba = ctx

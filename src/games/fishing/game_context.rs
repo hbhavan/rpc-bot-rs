@@ -1,19 +1,21 @@
+use std::sync::Arc;
+
 use poise::CreateReply;
 use serenity::model::user::User;
 use tokio::sync::watch::Sender;
 
-use crate::{constants::*, data::{BotError, Game, GameContext, GameData, GameState, LogTick, TickAdvance, game}};
+use crate::{constants::*, data::{BotError, Game, GameContext, GameData, GameState, LogTick, TickAdvance, game, observer::Observer}};
 use super::*;
 
 impl Fishing {
 }
 
 impl Game<FishingData, FishingState> for Fishing {
-    fn new() -> Self {
+    fn new(_: Arc<Observer>) -> Self {
         Self 
     }
 
-    fn get_events(tx: Sender<CreateReply>) -> Vec<Box<dyn TickAdvance<FishingData, FishingState>>> {
+    fn get_events(tx: Sender<CreateReply>, _: Arc<Observer>) -> Vec<Box<dyn TickAdvance<FishingData, FishingState>>> {
         vec![
             Box::new(MoveFish),
             Box::new(SpawnFish),
@@ -98,7 +100,6 @@ impl FishingState {
                             PlayerState::Cast(y) if 
                                 button_id == REEL_LURE &&
                                 let Some(f) = fish.iter().find(|f| f.1 == (p.position, y)) => {
-                                println!("Player {} caught fish {}", p.name, f.0);
 
                                 Some(f.0)
                             },

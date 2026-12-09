@@ -1,13 +1,11 @@
-use crate::{constants::{CANNOT_GET_GUILD_ID, GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context}, games::{LootBox, game_context}};
+use crate::{constants::{GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context}, games::{LootBox, game_context}, util::context::get_context_data};
 
 #[poise::command(
     slash_command,
     hide_in_help,
     owners_only)]
 pub async fn reset_loot_pool(ctx: Context<'_>) -> Result<(), BotError> {
-    let guild_id = ctx
-        .guild_id()
-        .ok_or(CANNOT_GET_GUILD_ID)?;
+    let (guild_id, _, _) = get_context_data(&ctx).await?;
 
     let _ = {
         let gamba = ctx

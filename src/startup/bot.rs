@@ -1,22 +1,20 @@
-use std::{collections::HashSet, env, num::ParseIntError, time::Duration};
+use std::{collections::HashSet, env, num::ParseIntError, sync::Arc, time::Duration};
 
 use poise::{Framework, FrameworkContext};
 use serenity::{builder::{CreateInteractionResponse, CreateInteractionResponseMessage}, cache::Settings, client::FullEvent::{self, CacheReady, InteractionCreate, MessageDelete}, model::{application::Interaction::Component, id::UserId}, prelude::*};
-use crate::handlers::{message_handlers::i_saw_what_you_deleted::i_saw_what_you_deleted, ping, prefix_commands::bullshite, slash_commands::*};
+use crate::{data::observer::{Notification, Observer}, handlers::{message_handlers::i_saw_what_you_deleted::i_saw_what_you_deleted, ping, prefix_commands::bullshite, slash_commands::*}, util::id::user_id_from_env};
 
 use crate::{constants::env::*, data::{BotError, BotState, bot_err}};
 
-pub async fn bot_startup() -> Result<(), BotError> {
-    println!("Starting bot");
+pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
+    observer.emit(Notification::Log(String::from("Starting bot")));
 
     let token = env::var(BOT_TOKEN)
         .expect("Missing bot token");
 
-    let bot_owner = env::var(BOT_OWNER)
-        .map_err(|e| bot_err(e))
-        .and_then(|x| u64::from_str_radix(&x, 10)
-            .map_err(|e| bot_err(e)))
-        .map(|x| UserId::new(x));
+    let bot_id = user_id_from_env(BOT_ID);
+
+    let bot_owner = user_id_from_env(BOT_OWNER);
 
     let intents = 
         GatewayIntents::GUILD_MESSAGES | 
@@ -27,11 +25,6 @@ pub async fn bot_startup() -> Result<(), BotError> {
         .options(poise::FrameworkOptions {
             commands: vec! [
                 bullshite::bullshite(),
-                // Counter
-                //counter::start_count(),
-                //counter::end_count(),
-                //counter::read_count(),
-                //counter::is_counting(),
                 // Fishing
                 fishing::fishing(),
                 fishing::join_fishing(),
@@ -61,9 +54,9 @@ pub async fn bot_startup() -> Result<(), BotError> {
                 })
             },
             owners: match bot_owner {
-                Ok(o) => HashSet::from([o]),
-                Err(e) => { 
-                    println!("Bot owner not set - {}", e);
+                Some(o) => HashSet::from([o]),
+                None => { 
+                    println!("Bot owner not set");
                     HashSet::new()
                 },
             },
@@ -74,7 +67,7 @@ pub async fn bot_startup() -> Result<(), BotError> {
 
                 poise::builtins::register_globally(ctx, &fw.options().commands).await?;
 
-                Ok(BotState::new())
+                Ok(BotState::new(bot_id, observer.clone()))
             })
         })
         .build();
@@ -98,10 +91,12 @@ async fn event_handler(
     _framework: FrameworkContext<'_, BotState, BotError>,
     data: &BotState) -> Result<(), BotError> 
 {
+    let observer = data.observer();
+
     if let InteractionCreate {
         interaction: Component(press)
     } = event {
-        println!("Handling {} for {}", press.data.custom_id, press.user.name);
+        observer.log(format!("Handling {} for {}", press.data.custom_id, press.user.name).as_str());
 
         let guild_id = press.guild_id.expect("Guild id not found");
 
@@ -132,7 +127,7 @@ async fn event_handler(
     };
 
     if let MessageDelete { channel_id, deleted_message_id, guild_id: _ } = event {
-        i_saw_what_you_deleted(ctx, channel_id, deleted_message_id).await?;
+        i_saw_what_you_deleted(ctx, channel_id, deleted_message_id, data).await?;
     }
 
     Ok(())

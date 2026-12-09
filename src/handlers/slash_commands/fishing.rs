@@ -2,22 +2,12 @@ use std::result;
 
 use serenity::builder::EditMessage;
 
-use crate::{constants::{CANNOT_GET_GUILD_ID, FISHING_ERR_ALREADY_RUNNING}, data::{BotError, Context}, games::Fishing};
+use crate::{constants::{FISHING_ERR_ALREADY_RUNNING}, data::{BotError, Context}, games::Fishing, util::context::get_context_data};
 
 /// Initiate a fishing game.
 #[poise::command(slash_command)]
 pub async fn fishing(ctx: Context<'_>) -> Result<(), BotError> {
-    ctx.defer().await?;
-
-    let user = ctx.author();
-
-    println!("Starting fishing for {}", user.name);
-
-    let channel = ctx.guild_channel().await.unwrap();
-
-    let guild_id = ctx
-        .guild_id()
-        .ok_or((CANNOT_GET_GUILD_ID))?;
+    let (guild_id, channel_id, user) = get_context_data(&ctx).await?;
 
     let message_id = ctx
         .say("Starting fishing game...").await?
@@ -25,7 +15,6 @@ pub async fn fishing(ctx: Context<'_>) -> Result<(), BotError> {
         .clone();
 
     let result: Result<(), BotError> = {
-        println!("Setting up fishing game");
         let fishing = ctx
             .data()
             .fishing();
@@ -37,28 +26,23 @@ pub async fn fishing(ctx: Context<'_>) -> Result<(), BotError> {
                 Err(FISHING_ERR_ALREADY_RUNNING.into())
             },
             Some(fishing_instance) => {
-                println!("Restarting fishing");
                 let result = fishing_instance.game_context
                     .lock()
                     .unwrap().game_state
                     .add_player(&user);
 
-                println!("Added {}", user.name);
-
                 result.and_then(|f| fishing
                     .restart(
                         fishing_instance,
                         ctx,
-                        channel.id.clone(),
+                        channel_id.clone(),
                         message_id.clone())
                     .map(|_| f))
             },
             None => {
-                println!("Initiating fishing");
-
                 let fishing_game = fishing.running_instance(
                     ctx,
-                    channel.id,
+                    channel_id,
                     message_id);
 
                 let result = fishing_game.game_context
@@ -66,11 +50,7 @@ pub async fn fishing(ctx: Context<'_>) -> Result<(), BotError> {
                     .unwrap().game_state
                     .add_player(&user);
 
-                println!("Added {}", user.name);
-
                 fishing_games.insert(guild_id, fishing_game);
-
-                println!("Displaying pond");
 
                 result
             }
@@ -78,7 +58,7 @@ pub async fn fishing(ctx: Context<'_>) -> Result<(), BotError> {
     };
 
     if let Err(e) = result {
-        channel.edit_message(
+        channel_id.edit_message(
             ctx.http(),
             message_id,
             EditMessage::new()
@@ -91,13 +71,7 @@ pub async fn fishing(ctx: Context<'_>) -> Result<(), BotError> {
 /// Join a fishing game in the current server. Run `/fishing` if no game is occuring
 #[poise::command(slash_command)]
 pub async fn join_fishing(ctx: Context<'_>) -> Result<(), BotError> {
-    ctx.defer().await?;
-
-    let user = ctx.author();
-
-    println!("{} is joining", user.name);
-    let guild_id = ctx.guild_id()
-        .ok_or("Guild not found")?;
+    let (guild_id, _, user) = get_context_data(&ctx).await?;
 
     let result = ctx
             .data()
@@ -126,15 +100,7 @@ pub async fn join_fishing(ctx: Context<'_>) -> Result<(), BotError> {
 /// Leave the fishing pond
 #[poise::command(slash_command)]
 pub async fn leave_fishing(ctx: Context<'_>) -> Result<(), BotError> {
-    ctx.defer().await?;
-
-    let user = ctx.author();
-
-    let guild_id = ctx
-        .guild_id()
-        .ok_or("Guild not found")?;
-
-    println!("{} is leaving", user.name);
+    let (guild_id, _, user) = get_context_data(&ctx).await?;
 
     let result = ctx
         .data()

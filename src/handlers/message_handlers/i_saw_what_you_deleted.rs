@@ -1,16 +1,14 @@
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
-
-use serenity::{async_trait, http};
-use serenity::model::channel::Message;
 use serenity::model::id::{ChannelId, MessageId};
 use serenity::prelude::*;
 
-use crate::data::BotError;
+use crate::data::{BotError, BotState};
 
 pub async fn i_saw_what_you_deleted(
     ctx: &Context,
     channel_id: &ChannelId,
-    deleted_message_id: &MessageId
+    deleted_message_id: &MessageId,
+    data: &BotState
 ) -> Result<(), BotError> {
     println!("Triggered delete check");
     let now = SystemTime::now()
@@ -28,7 +26,11 @@ pub async fn i_saw_what_you_deleted(
         .message(channel_id, deleted_message_id)
         .map(|m| m.author.id.clone());
 
-    if delta < 5 && let Some(u) = user_id {
+    let bot_id = data
+        .bot_id();
+
+    if delta < 5 && let Some(u) = user_id && bot_id.is_some_and(|b| b != u) {
+        println!("Caught {} lacking", u);
         channel_id.say(ctx.http(), 
             format!("I saw what you deleted, <@{}>", &u))
             .await?;
