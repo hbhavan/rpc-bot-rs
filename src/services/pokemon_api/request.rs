@@ -34,14 +34,10 @@ pub trait PokeApiTransaction<T: DeserializeOwned, R> {
 
         let url = self.get_pokeapi_url(section).0;
 
-        println!("Making PokeAPI request to: {}", &url);
-
         let text = client
             .get(&url)
             .send().await?
             .text().await?;
-
-        println!("PokeAPI result: {}", text);
             
         serde_json::from_str(&text)
             .map_err(bot_err)

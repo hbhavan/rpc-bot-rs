@@ -142,8 +142,7 @@ pub async fn gamba_info(
 
         let mut gamba_games = gamba.games();
 
-        match gamba_games
-            .get_mut(&guild_id) {
+        match gamba_games.get_mut(&guild_id) {
             Some(gamba_game) => gamba_game.game_context
                 .lock()
                 .unwrap().game_state

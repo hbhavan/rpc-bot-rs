@@ -1,7 +1,7 @@
-use std::{collections::HashSet, env, num::ParseIntError, sync::Arc, time::Duration};
+use std::{collections::HashSet, env, sync::Arc, time::Duration};
 
-use poise::{Framework, FrameworkContext};
-use serenity::{builder::{CreateInteractionResponse, CreateInteractionResponseMessage}, cache::Settings, client::FullEvent::{self, CacheReady, InteractionCreate, MessageDelete}, model::{application::Interaction::Component, id::UserId}, prelude::*};
+use poise::{FrameworkContext};
+use serenity::{builder::{CreateInteractionResponse, CreateInteractionResponseMessage}, cache::Settings, client::{ClientBuilder, FullEvent::{self, InteractionCreate, MessageDelete}}, http::HttpBuilder, model::{application::Interaction::Component, id::UserId}, prelude::*};
 use crate::{data::observer::{Notification, Observer}, handlers::{message_handlers::i_saw_what_you_deleted::i_saw_what_you_deleted, ping, prefix_commands::bullshite, slash_commands::*}, util::id::user_id_from_env};
 
 use crate::{constants::env::*, data::{BotError, BotState, bot_err}};
@@ -49,8 +49,10 @@ pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
             },
             on_error: |e| {
                 Box::pin(async move {
-                    let err = e.to_string();
-                    eprintln!("An error occurred - {err:?}");
+                    eprintln!("An error occurred - {e:?}");
+
+                    let opt = poise::FrameworkOptions::default();
+                    let _ = e.handle(&opt).await;
                 })
             },
             owners: match bot_owner {
@@ -64,7 +66,6 @@ pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
         })
         .setup(move |ctx, _, fw| {
             Box::pin(async move {
-
                 poise::builtins::register_globally(ctx, &fw.options().commands).await?;
 
                 Ok(BotState::new(bot_id, observer.clone()))
@@ -76,7 +77,7 @@ pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
     cache_settings.max_messages = 20;
     cache_settings.cache_users = true;
 
-    Client::builder(&token, intents)
+    ClientBuilder::new(&token, intents)
         .event_handler(ping::Ping)
         .cache_settings(cache_settings)
         .framework(framework).await?
@@ -127,7 +128,7 @@ async fn event_handler(
     };
 
     if let MessageDelete { channel_id, deleted_message_id, guild_id: _ } = event {
-        i_saw_what_you_deleted(ctx, channel_id, deleted_message_id, data).await?;
+        i_saw_what_you_deleted(ctx, channel_id, deleted_message_id, data, observer.clone()).await?;
     }
 
     Ok(())

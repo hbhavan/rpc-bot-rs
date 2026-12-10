@@ -1,6 +1,6 @@
 use rand::random_range;
 
-use crate::{data::{BotError, Context}, services::pokemon_api::{self, request::pokemon::{get_pokemon_count, get_pokemon_species}}, util::{StringExtensions, VecExtensions}};
+use crate::{data::{BotError, Context}, services::pokemon_api::{self, request::pokemon::{get_pokemon_count, get_pokemon_species}}, util::{StringExtensions, VecExtensions, context::get_context_data}};
 
 /// Draw a random Pokemon from memory
 ///
@@ -8,9 +8,9 @@ use crate::{data::{BotError, Context}, services::pokemon_api::{self, request::po
 /// alternate forms if they exist.
 #[poise::command(slash_command)] 
 pub async fn pokedraw(ctx: Context<'_>) -> Result<(), BotError> {
-    ctx.defer().await?;
+    let (_, _, user) = get_context_data(&ctx).await?;
 
-    let user = &ctx.author().name;
+    let observer = ctx.data().observer();
 
     let pokemon_count = get_pokemon_count().await?;
 
@@ -21,7 +21,7 @@ pub async fn pokedraw(ctx: Context<'_>) -> Result<(), BotError> {
             .get_rand()
             .map(|v| (pokemon_id, v.pokemon.name.clone()))
             .unwrap_or((pokemon_id, p.name)))
-        .map_err(|e| eprintln!("Error getting pokemon - {}", e))
+        .map_err(|e| observer.log(format!("Error getting pokemon - {}", e).as_str()))
         .unwrap_or((0, pokemon_api::models::Pokemon::missing_no().name));
 
     let msg = format!("{} will draw:\n# {} - {}", user, id, pokemon.capitalize());

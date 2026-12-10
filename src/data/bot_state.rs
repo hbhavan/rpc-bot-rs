@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{fmt::{Debug, Display}, sync::Arc};
 
 use serenity::model::id::UserId;
 
@@ -12,7 +12,6 @@ pub struct BotState {
 
     bot_id: Option<UserId>
 }
-
 
 impl BotState {
     pub fn new(
@@ -42,5 +41,34 @@ impl BotState {
 
     pub fn bot_id(&self) -> Option<UserId> {
         self.bot_id
+    }
+}
+
+impl Display for BotState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Bot State")
+    }
+}
+
+
+impl Debug for BotState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let bot_id = self.bot_id
+            .map(|b| b.to_string())
+            .unwrap_or(String::from("Not Set"));
+
+        let fishing_games = self.fishing
+            .games()
+            .len();
+        let gamba_games = self.gamba
+            .games()
+            .len();
+
+        let s = format!("Bot Id: {}
+            Fishing games: {}\n
+            Gamba games: {}\n",
+            bot_id, fishing_games, gamba_games);
+
+        f.write_str(&s)
     }
 }
