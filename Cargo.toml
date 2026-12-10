@@ -13,6 +13,7 @@ rand = "0.10.2"
 reqwest = { version = "0.12.28", features = ["blocking", "default", "json"] }
 sea-orm = { version = "2.0.4-rc", features = ["sqlx-postgres", "runtime-tokio-native-tls", "macros", "mock", "debug-print", "with-uuid", "schema-sync", "entity-registry"] } 
 serde = { version = "1.0.229", features = ["derive", "std"] }
+serde_json = "1.0.157"
 serenity = { version = "0.12.5", features = ["model", "http", "cache"] }
 tokio = { version = "1.53.1", features = ["full"] }
 uuid = { version = "1.29.0", features = ["v4" ] }

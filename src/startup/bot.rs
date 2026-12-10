@@ -7,7 +7,7 @@ use crate::{data::observer::{Notification, Observer}, handlers::{message_handler
 use crate::{constants::env::*, data::{BotError, BotState, bot_err}};
 
 pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
-    observer.emit(Notification::Log(String::from("Starting bot")));
+    observer.log("Starting bot");
 
     let token = env::var(BOT_TOKEN)
         .expect("Missing bot token");
@@ -36,6 +36,7 @@ pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
                 gamba::apply_daily(),
                 // Pokemon
                 pokemon::pokedraw(),
+                pokemon::pokedraw_by_region(),
                 //pokemon::get_pokemon_species_by_id(),
                 // Admin
                 admin::reset_loot_pool()
@@ -49,7 +50,11 @@ pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
             },
             on_error: |e| {
                 Box::pin(async move {
-                    eprintln!("An error occurred - {e:?}");
+                    let msg = format!("An error occurred - {e:?}");
+                    match e.ctx() {
+                        Some(ctx) => ctx.data().observer().log(&msg),
+                        None => eprintln!("{}", msg)
+                    }
 
                     let opt = poise::FrameworkOptions::default();
                     let _ = e.handle(&opt).await;
@@ -97,7 +102,7 @@ async fn event_handler(
     if let InteractionCreate {
         interaction: Component(press)
     } = event {
-        observer.log(format!("Handling {} for {}", press.data.custom_id, press.user.name).as_str());
+        observer.log(&format!("Handling {} for {}", press.data.custom_id, press.user.name));
 
         let guild_id = press.guild_id.expect("Guild id not found");
 

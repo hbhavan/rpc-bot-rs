@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use startup::*;
 
-use crate::data::{BotError, bot_err, observer::{self, Observer}};
+use crate::data::{BotError, bot_err, observer::Observer};
 
 mod constants;
 mod data;
@@ -16,7 +16,7 @@ mod util;
 async fn main() -> Result<(), BotError> {
     let mut obs = Observer::new();
 
-    obs.register(|n| Observer::handle_notification(n));
+    obs.register(|n| Observer::log_notification(n));
 
     obs.log("Starting up");
 

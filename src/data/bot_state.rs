@@ -5,8 +5,8 @@ use serenity::model::id::UserId;
 use crate::{data::{BotGame, observer::{Notification, Observer}}, games::*};
 
 pub struct BotState {
-    pub fishing: BotGame<Fishing, FishingData, FishingState>,
-    pub gamba: BotGame<Gamba, GambaData, GambaState>,
+    fishing: BotGame<Fishing, FishingData, FishingState>,
+    gamba: BotGame<Gamba, GambaData, GambaState>,
 
     observer: Arc<Observer>,
 

@@ -1,6 +1,6 @@
 use rand::random_range;
 
-use crate::{data::{BotError, Context}, services::pokemon_api::{self, request::pokemon::{get_pokemon_count, get_pokemon_species}}, util::{StringExtensions, VecExtensions, context::get_context_data}};
+use crate::{data::{BotError, Context}, services::pokemon_api::{self, Pokemon, Region, requests::{generation::get_generation_by_region, pokemon::{get_pokemon_count, get_pokemon_species}}}, util::{StringExtensions, VecExtensions, context::get_context_data}};
 
 /// Draw a random Pokemon from memory
 ///
@@ -21,10 +21,38 @@ pub async fn pokedraw(ctx: Context<'_>) -> Result<(), BotError> {
             .get_rand()
             .map(|v| (pokemon_id, v.pokemon.name.clone()))
             .unwrap_or((pokemon_id, p.name)))
-        .map_err(|e| observer.log(format!("Error getting pokemon - {}", e).as_str()))
-        .unwrap_or((0, pokemon_api::models::Pokemon::missing_no().name));
+        .map_err(|e| observer.log(&format!("Error getting pokemon - {}", e)))
+        .unwrap_or((0, Pokemon::missing_no().name));
 
     let msg = format!("{} will draw:\n# {} - {}", user, id, pokemon.capitalize());
+
+    ctx.say(msg).await?;
+
+    Ok(())
+}
+
+/// Draw a random Pokemon from a region.
+/// 
+/// This API does not return alternate forms, just the base form of a Pokemon in the generation it
+/// was introduced
+#[poise::command(slash_command)]
+pub async fn pokedraw_by_region(
+    ctx: Context<'_>,
+    region: Region) 
+-> Result<(), BotError> {
+    let (_, _, user) = get_context_data(&ctx).await?;
+
+    let observer = ctx.data().observer();
+
+    let pokemon = get_generation_by_region(region).await
+        .and_then(|g| g.pokemon_species
+            .get_rand()
+            .map(|p| p.name.clone())
+            .ok_or("No Pokemon found".into()))
+        .map_err(|e| observer.log(&format!("Error getting pokemon - {}", e)))
+        .unwrap_or(Pokemon::missing_no().name);
+
+    let msg = format!("{} will draw:\n# {}", user, pokemon.capitalize());
 
     ctx.say(msg).await?;
 

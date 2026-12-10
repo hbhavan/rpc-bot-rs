@@ -1,6 +1,7 @@
+#[allow(dead_code)]
 pub mod models;
-pub mod request;
+pub mod requests;
 
 pub use models::*;
-pub use request::*;
+pub use requests::*;
 

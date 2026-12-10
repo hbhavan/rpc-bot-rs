@@ -1,7 +1,7 @@
 use sea_orm::{DatabaseConnection, DbErr};
 use std::{env, sync::Arc};
 
-use crate::data::observer::{self, Observer};
+use crate::data::observer::{Observer};
 
 pub async fn migrate(observer: Arc<Observer>) -> Result<(), DbErr> {
     observer.log("Applying migrations");

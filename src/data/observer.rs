@@ -52,7 +52,7 @@ impl Observer {
         self.emit(Notification::Log(log.to_string()));
     }
 
-    pub fn handle_notification(notification: &Notification) {
+    pub fn log_notification(notification: &Notification) {
         let now = chrono::Utc::now()
             .to_string()
             .replace(" UTC", "");

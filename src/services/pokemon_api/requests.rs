@@ -1,14 +1,13 @@
 use reqwest::Client;
-use sea_orm::sea_query::{IdenList, value::prelude::serde_json};
 use serde::{Deserialize, de::DeserializeOwned};
 
-use crate::{data::{BotError, bot_err}, services::pokemon_api::{Named, Pokemon}};
+use crate::data::{BotError, bot_err};
 
 pub async fn pokeapi_get<T: DeserializeOwned>(section: &str, id: u16) -> Result<T, BotError> {
     make_request(PokeApiRequestSingle { id }, section).await
 }
 
-pub async fn pokeapi_list<T: DeserializeOwned>(section: &str, offset: usize, limit: u8) -> Result<Vec<T>, BotError> {
+pub async fn _pokeapi_list<T: DeserializeOwned>(section: &str, offset: usize, limit: u16) -> Result<Vec<T>, BotError> {
     make_request(PokeApiRequestPage { offset, limit }, section).await
 }
 
@@ -50,7 +49,7 @@ pub struct PokeApiRequestSingle {
 
 pub struct PokeApiRequestPage {
     offset: usize,
-    limit: u8
+    limit: u16
 }
 
 #[derive(Deserialize)]
@@ -64,7 +63,7 @@ pub struct PokeApiResponsePage<T> {
     results: Vec<T>
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 pub struct PokeApiUrl(String);
 
 
@@ -111,3 +110,4 @@ impl<T: DeserializeOwned> PokeApiResponsePage<T> {
 }
 
 pub mod pokemon;
+pub mod generation;

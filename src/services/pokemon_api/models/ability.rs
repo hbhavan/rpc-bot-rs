@@ -1,7 +1,6 @@
 use serde::Deserialize;
 
-use crate::services::pokemon_api::{Named, PokeApiUrl};
-
+use crate::services::pokemon_api::{Named};
 
 #[derive(Clone, Deserialize)]
 pub struct Abilities {
