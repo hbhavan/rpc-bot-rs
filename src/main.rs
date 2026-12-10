@@ -1,8 +1,6 @@
-use std::sync::Arc;
-
 use startup::*;
 
-use crate::data::{BotError, bot_err, observer::Observer};
+use crate::data::{BotError};
 
 mod constants;
 mod data;
@@ -14,22 +12,13 @@ mod util;
 
 #[tokio::main]
 async fn main() -> Result<(), BotError> {
-    let mut obs = Observer::new();
+    let observer = observer_startup();
 
-    obs.register(|n| Observer::log_notification(n));
+    dotenv_startup(observer.clone())?;
 
-    obs.log("Starting up");
-
-    let observer = Arc::new(obs);
-
-    dotenvy::dotenv()
-        .map_err(|e| bot_err(e))?;
-
-    let _ = services::migrate(observer.clone()).await
-        .map_err(|e| bot_err(e));
+    //db_startup(observer.clone()).await?;
 
     bot_startup(observer.clone()).await?;
 
     Ok(())
 }
-

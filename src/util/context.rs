@@ -1,6 +1,6 @@
 use serenity::model::{id::{ChannelId, GuildId}, user::User};
 
-use crate::{constants::{ERR_CANNOT_GET_CHANNEL_ID, ERR_CANNOT_GET_GUILD_ID}, data::{BotError, Context, observer::Notification}};
+use crate::{constants::ERR_CANNOT_GET_CHANNEL_ID, data::{BotError, Context, observer::Notification}};
 type ContextData<'a> = (GuildId, ChannelId, &'a User);
 
 pub async fn get_context_data<'a>(ctx: &Context<'a>,) -> Result<ContextData<'a>, BotError> {

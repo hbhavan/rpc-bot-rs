@@ -3,13 +3,11 @@ pub trait VecExtensions<T> {
 
     fn draw(&mut self) -> Option<T>;
 
-    fn pull(&mut self, amount: usize) -> Vec<T>;
+    fn pull(&mut self, amount: usize) -> Self;
 
-    fn append(&self, other: &Self) -> Vec<T>;
+    fn append(&self, other: &Self) -> Self;
 
-    fn prepend(&self, other: &Self) -> Vec<T>;
-
-    fn last(&self) -> Option<&T>;
+    fn prepend(&self, other: &Self) -> Self;
 }
 
 impl<T: Clone> VecExtensions<T> for Vec<T> {
@@ -27,7 +25,7 @@ impl<T: Clone> VecExtensions<T> for Vec<T> {
         }
     }
 
-    fn pull(&mut self, amount: usize) -> Vec<T> {
+    fn pull(&mut self, amount: usize) -> Self {
         let mut result = vec![];
         for _ in 0..amount {
             match self.draw() {
@@ -39,20 +37,11 @@ impl<T: Clone> VecExtensions<T> for Vec<T> {
         result
     }
 
-    fn append(&self, other: &Self) -> Vec<T> {
+    fn append(&self, other: &Self) -> Self {
         vec![self.clone(), other.clone()].concat()
     }
 
-    fn prepend(&self, other: &Self) -> Vec<T> {
+    fn prepend(&self, other: &Self) -> Self {
         vec![other.clone(), self.clone()].concat()
-    }
-
-    fn last(&self) -> Option<&T> {
-        let len = self.len();
-
-        match len {
-            0 => None,
-            x => self.iter().nth(x)
-        }
     }
 }

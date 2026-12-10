@@ -1,10 +1,10 @@
-use std::{collections::HashSet, env, sync::Arc, time::Duration};
+use std::{collections::HashSet, env, sync::Arc};
 
 use poise::{FrameworkContext};
-use serenity::{builder::{CreateInteractionResponse, CreateInteractionResponseMessage}, cache::Settings, client::{ClientBuilder, FullEvent::{self, InteractionCreate, MessageDelete}}, http::HttpBuilder, model::{application::Interaction::Component, id::UserId}, prelude::*};
-use crate::{data::observer::{Notification, Observer}, handlers::{message_handlers::i_saw_what_you_deleted::i_saw_what_you_deleted, ping, prefix_commands::bullshite, slash_commands::*}, util::id::user_id_from_env};
+use serenity::{builder::{CreateInteractionResponse, CreateInteractionResponseMessage}, cache::Settings, client::{ClientBuilder, FullEvent::{self, InteractionCreate, MessageDelete}}, model::application::Interaction::Component, prelude::*};
+use crate::{data::observer::Observer, handlers::{message_handlers::i_saw_what_you_deleted::i_saw_what_you_deleted, ping, prefix_commands::bullshite, slash_commands::*}, util::id::user_id_from_env};
 
-use crate::{constants::env::*, data::{BotError, BotState, bot_err}};
+use crate::{constants::env::*, data::{BotError, BotState}};
 
 pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
     observer.log("Starting bot");
@@ -39,7 +39,8 @@ pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
                 pokemon::pokedraw_by_region(),
                 //pokemon::get_pokemon_species_by_id(),
                 // Admin
-                admin::reset_loot_pool()
+                admin::reset_loot_pool(),
+                admin::get_odds()
             ],
             prefix_options: poise::PrefixFrameworkOptions { 
                 prefix: Some(String::from("!")),

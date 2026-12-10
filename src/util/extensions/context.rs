@@ -35,10 +35,8 @@ impl<'a> ContextExtensions for Context<'a> {
         result: Result<T, BotError>,
         msg: U
     ) -> Result<(),BotError> {
-        self.say(match result {
-            Ok(_) => msg.to_string(),
-            Err(e) => e.to_string()
-        }).await?;
+        self.say_from_result(result
+            .map(|_| msg.to_string())).await?;
 
         Ok(())
     }

@@ -2,7 +2,7 @@ use std::{collections::HashMap, sync::{Arc, Mutex}, time::{Duration, Instant}};
 use poise::CreateReply;
 use serenity::model::{id::GuildId, user::User};
 use tokio::{sync::watch::Sender, task::JoinHandle, time::interval};
-use crate::{constants::{BOT_EVENTS_EVERY_TICK, BOT_EVENTS_MINUTE, BOT_EVENTS_START_IMMEDIATELY}, data::{BotError, observer::{self, Observer}}};
+use crate::{constants::BOT_EVENTS_MINUTE, data::{BotError, observer::Observer}};
 
 pub trait Game<D: GameData, S: GameState> {
     fn new(observer: Arc<Observer>) -> Self;
@@ -70,6 +70,5 @@ pub trait TickAdvance<D: GameData, S: GameState>: Send + Sync {
 pub mod bot_game;
 pub mod tick;
 
-pub use bot_game::*;
 pub use tick::*;
 

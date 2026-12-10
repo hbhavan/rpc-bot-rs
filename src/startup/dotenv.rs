@@ -1,5 +1,11 @@
+use std::sync::Arc;
 
-pub fn dotenv_startup() {
-    println!("Reading .env");
-    dotenvy::dotenv().ok();
+use crate::data::{BotError, bot_err, observer::Observer};
+
+pub fn dotenv_startup(observer: Arc<Observer>) -> Result<(), BotError> {
+    observer.log("Reading .env");
+
+    dotenvy::dotenv()
+        .map(|_| ())
+        .map_err(|e| bot_err(e))
 }

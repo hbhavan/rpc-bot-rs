@@ -6,7 +6,6 @@ pub mod gamba;
 
 
 pub use bot_game::*;
-pub use env::*;
 pub use error_messages::*;
 pub use fishing::*;
 pub use gamba::*;

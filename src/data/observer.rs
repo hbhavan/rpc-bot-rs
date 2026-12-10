@@ -1,6 +1,6 @@
-use std::{collections::HashMap, sync::{Arc, Mutex}};
+use std::sync::{Arc, Mutex};
 
-use serenity::model::{id::{ChannelId, GuildId, UserId}, user::User};
+use serenity::model::id::{ChannelId, GuildId, UserId};
 
 use crate::games::Rarity;
 

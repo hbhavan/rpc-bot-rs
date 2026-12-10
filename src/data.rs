@@ -7,8 +7,7 @@ pub mod job;
 pub mod observer;
 
 pub use bot_state::*;
-pub use button_handler::*;
-pub use bot_error::*;
+pub use bot_error::{BotError, bot_err};
 pub use context::*;
 pub use game::*;
 

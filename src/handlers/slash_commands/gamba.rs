@@ -1,9 +1,9 @@
-use std::{str::FromStr, thread, time::Duration};
+use std::str::FromStr;
 
-use poise::{ChoiceParameter, SlashArgument};
-use serenity::{all::prelude::CacheHttp, builder::EditMessage, model::id::{GuildId, MessageId}};
+use poise::{ChoiceParameter};
+use serenity::builder::EditMessage;
 
-use crate::{constants::{GAMBA_ERR_DAILY_NOT_ROLLED, GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context, observer::Notification}, games::{Gamba, Reaction}, util::{ContextExtensions, context::get_context_data}};
+use crate::{constants::GAMBA_ERR_DAILY_NOT_ROLLED, data::{BotError, Context}, games::Reaction, util::{ContextExtensions, context::get_context_data}};
 
 /// Initiate a gamba roll
 #[poise::command(slash_command)]

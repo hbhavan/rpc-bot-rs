@@ -1,4 +1,4 @@
-use std::{env, u64};
+use std::{env};
 
 use serenity::model::id::UserId;
 

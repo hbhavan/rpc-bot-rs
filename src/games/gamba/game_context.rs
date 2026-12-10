@@ -6,7 +6,7 @@ use serenity::{builder::EditMessage, model::{user::User}};
 use tokio::sync::watch::Sender;
 
 use super::*;
-use crate::{constants::*, data::{BotError, Game, GameContext, LogTick, TickAdvance, job, observer::{self, Notification::Job, Observer}}, handlers::slash_commands::gamba::GambaInfoOption, util::VecExtensions};
+use crate::{constants::*, data::{BotError, Game, GameContext, LogTick, TickAdvance, job, observer::{Notification::Job, Observer}}, handlers::slash_commands::gamba::GambaInfoOption, util::VecExtensions};
 
 struct LootPoolRefresh{
     timestamp: Arc<Mutex<Instant>>,

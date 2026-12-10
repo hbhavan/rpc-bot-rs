@@ -1,6 +1,6 @@
 use rand::random_range;
 
-use crate::{data::{BotError, Context}, services::pokemon_api::{self, Pokemon, Region, requests::{generation::get_generation_by_region, pokemon::{get_pokemon_count, get_pokemon_species}}}, util::{StringExtensions, VecExtensions, context::get_context_data}};
+use crate::{data::{BotError, Context}, services::pokemon_api::{Pokemon, Region, requests::{generation::get_generation_by_region, pokemon::{get_pokemon_count, get_pokemon_species}}}, util::{StringExtensions, VecExtensions, context::get_context_data}};
 
 /// Draw a random Pokemon from memory
 ///

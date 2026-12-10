@@ -4,7 +4,7 @@ use poise::CreateReply;
 use serenity::model::user::User;
 use tokio::sync::watch::Sender;
 
-use crate::{constants::*, data::{BotError, Game, GameContext, GameData, GameState, LogTick, TickAdvance, game, observer::Observer}};
+use crate::{constants::*, data::{BotError, Game, GameContext, GameData, GameState, TickAdvance, game, observer::Observer}};
 use super::*;
 
 impl Fishing {

@@ -1,4 +1,4 @@
-use crate::{constants::{GAMBA_ERR_NOT_RUNNING}, data::{BotError, Context}, games::{LootBox, game_context}, util::context::get_context_data};
+use crate::{constants::GAMBA_ERR_NOT_RUNNING, data::{BotError, Context}, games::{LootBox, Rarity}, util::context::get_context_data};
 
 #[poise::command(
     slash_command,
@@ -27,6 +27,36 @@ pub async fn reset_loot_pool(ctx: Context<'_>) -> Result<(), BotError> {
     };
 
     ctx.say("Loot pool refreshed").await?;
+
+    Ok(())
+}
+
+#[poise::command(
+    slash_command,
+    hide_in_help,
+    owners_only)]
+pub async fn get_odds(ctx: Context<'_>) -> Result<(), BotError> {
+    let (_, _, _) = get_context_data(&ctx).await?;
+
+    let weights = Rarity::get_weights();
+
+    let odds = Rarity::get_odds();
+
+    let total: f64 = odds.iter().sum();
+
+    let weights_str: String = weights
+        .iter()
+        .map(|x| format!("{}\n", x))
+        .collect();
+
+    let odds_str: String = odds
+        .iter()
+        .map(|x| format!("{}\n", x))
+        .collect();
+
+    let msg = format!("# WEIGHTS:\n```\n{}```\n# ODDS:\n```\n{}```\n# TOTAL:\n```{}```", weights_str, odds_str, total);
+
+    ctx.say(msg).await?;
 
     Ok(())
 }

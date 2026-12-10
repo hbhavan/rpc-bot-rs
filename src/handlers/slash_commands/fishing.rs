@@ -1,8 +1,7 @@
-use std::result;
 
 use serenity::builder::EditMessage;
 
-use crate::{constants::{FISHING_ERR_ALREADY_RUNNING}, data::{BotError, Context}, games::Fishing, util::context::get_context_data};
+use crate::{constants::{FISHING_ERR_ALREADY_RUNNING}, data::{BotError, Context}, util::context::get_context_data};
 
 /// Initiate a fishing game.
 #[poise::command(slash_command)]

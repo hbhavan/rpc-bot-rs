@@ -2,7 +2,7 @@ use std::{fmt::{Debug, Display}, sync::Arc};
 
 use serenity::model::id::UserId;
 
-use crate::{data::{BotGame, observer::{Notification, Observer}}, games::*};
+use crate::{data::{BotGame, observer::Observer}, games::*};
 
 pub struct BotState {
     fishing: BotGame<Fishing, FishingData, FishingState>,
