@@ -1,4 +1,4 @@
-use std::{fmt::{Debug, Display}, sync::Arc};
+use std::{collections::{HashSet}, fmt::{Debug, Display}, sync::Arc};
 
 use serenity::model::id::UserId;
 
@@ -8,9 +8,14 @@ pub struct BotState {
     fishing: BotGame<Fishing, FishingData, FishingState>,
     gamba: BotGame<Gamba, GambaData, GambaState>,
 
-    observer: Arc<Observer>,
+    bot_context: Arc<BotContext>,
 
     bot_id: Option<UserId>
+}
+
+pub struct BotContext {
+    rarity_set: Vec<WeightedRarity>,
+    observer: Arc<Observer>
 }
 
 impl BotState {
@@ -18,11 +23,20 @@ impl BotState {
         bot_id: Option<UserId>,
         observer: Arc<Observer>
     ) -> Self {
-        Self {
-            fishing: BotGame::<Fishing, FishingData, FishingState>::new(observer.clone()),
-            gamba: BotGame::<Gamba, GambaData, GambaState>::new(observer.clone()),
+        let rarity_set = WeightedRarity::get_rarity_set();
 
-            observer,
+        let bot_ctx = BotContext {
+            rarity_set,
+            observer
+        };
+
+        let bot_context = Arc::new(bot_ctx);
+
+        Self {
+            fishing: BotGame::<Fishing, FishingData, FishingState>::new(bot_context.clone()),
+            gamba: BotGame::<Gamba, GambaData, GambaState>::new(bot_context.clone()),
+
+            bot_context,
             bot_id
         }
     }
@@ -35,13 +49,32 @@ impl BotState {
         &self.gamba
     }
 
+    pub fn bot_context(&self) -> Arc<BotContext> {
+        self.bot_context.clone()
+    }
+
+    pub fn rarity_set(&self) -> &Vec<WeightedRarity> {
+        &self.bot_context.rarity_set
+    }
+
     pub fn observer(&self) -> Arc<Observer> {
-        self.observer.clone()
+        self.bot_context.observer()
     }
 
     pub fn bot_id(&self) -> Option<UserId> {
         self.bot_id
     }
+}
+
+impl BotContext {
+    pub fn rarity_set(&self) -> &Vec<WeightedRarity> {
+        &self.rarity_set
+    }
+
+    pub fn observer(&self) -> Arc<Observer> {
+        self.observer.clone()
+    }
+
 }
 
 impl Display for BotState {

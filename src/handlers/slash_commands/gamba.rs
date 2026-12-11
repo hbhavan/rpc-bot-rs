@@ -10,6 +10,10 @@ use crate::{constants::GAMBA_ERR_DAILY_NOT_ROLLED, data::{BotError, Context}, ga
 pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
     let (guild_id, channel_id, user) = get_context_data(&ctx).await?;
 
+    let rarity_set = ctx
+        .data()
+        .rarity_set();
+
     let message_id = ctx
         .say("Starting gamba roll").await?
         .message().await?.id
@@ -27,7 +31,7 @@ pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
                 let result = gamba_instance.game_context
                     .lock()
                     .unwrap().game_state
-                    .initiate_gamba(&user.id, gamba.game());
+                    .initiate_gamba(&user.id, gamba.game(), rarity_set);
 
                 result.and_then(|g| gamba
                     .restart(
@@ -46,7 +50,7 @@ pub async fn gamba(ctx: Context<'_>) -> Result<(), BotError> {
                 let result = gamba_instance.game_context
                     .lock()
                     .unwrap().game_state
-                    .initiate_gamba(&user.id, gamba.game());
+                    .initiate_gamba(&user.id, gamba.game(), rarity_set);
 
                 gamba_games.insert(guild_id, gamba_instance);
 
@@ -100,6 +104,10 @@ pub async fn claim(
 pub async fn apply_daily(ctx: Context<'_>) -> Result<(), BotError> {
     let (guild_id, _, user) = get_context_data(&ctx).await?;
 
+    let bot_ctx = ctx
+        .data()
+        .bot_context();
+
     let result: Result<(), BotError> = {
         let gamba = ctx
             .data()
@@ -114,7 +122,7 @@ pub async fn apply_daily(ctx: Context<'_>) -> Result<(), BotError> {
                 .unwrap().game_state
                 .apply_daily(&user.id, gamba.game()),
             None => {
-                let gamba_instance = gamba.new_instance();
+                let gamba_instance = gamba.new_instance(bot_ctx);
                 gamba_games.insert(guild_id, gamba_instance);
 
                 Err(GAMBA_ERR_DAILY_NOT_ROLLED.into())
@@ -136,6 +144,10 @@ pub async fn gamba_info(
     let (guild_id, _, _) = get_context_data(&ctx).await?;
 
     let result: String = {
+        let bot_context = ctx
+            .data()
+            .bot_context();
+
         let gamba = ctx
             .data()
             .gamba();
@@ -146,14 +158,14 @@ pub async fn gamba_info(
             Some(gamba_game) => gamba_game.game_context
                 .lock()
                 .unwrap().game_state
-                .get_info(option, gamba.game()),
+                .get_info(option, gamba.game(), bot_context.rarity_set()),
             None => {
-                let gamba_instance = gamba.new_instance();
+                let gamba_instance = gamba.new_instance(bot_context.clone());
 
                 let info = gamba_instance.game_context
                     .lock()
                     .unwrap().game_state
-                    .get_info(option, gamba.game());
+                    .get_info(option, gamba.game(), bot_context.rarity_set());
 
                 gamba_games.insert(guild_id, gamba_instance);
 
@@ -172,5 +184,6 @@ pub enum GambaInfoOption {
     LootPool,
     NextReset,
     Rarities,
+    Odds,
     HowToPlay,
 }

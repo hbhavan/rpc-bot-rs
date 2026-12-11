@@ -6,22 +6,22 @@ use serenity::{builder::EditMessage, model::{user::User}};
 use tokio::sync::watch::Sender;
 
 use super::*;
-use crate::{constants::*, data::{BotError, Game, GameContext, LogTick, TickAdvance, job, observer::{Notification::Job, Observer}}, handlers::slash_commands::gamba::GambaInfoOption, util::VecExtensions};
+use crate::{constants::*, data::{BotContext, BotError, Game, GameContext, LogTick, TickAdvance, job, observer::{Notification::Job, Observer}}, games::WeightedRarity, handlers::slash_commands::gamba::GambaInfoOption, util::VecExtensions};
 
 struct LootPoolRefresh{
     timestamp: Arc<Mutex<Instant>>,
-    observer: Arc<Observer>
+    bot_ctx: Arc<BotContext>
 }
 struct DailyRefresh{
     timestamp: Arc<Mutex<Instant>>,
-    observer: Arc<Observer>
+    bot_ctx: Arc<BotContext>
 }
 
 impl AsyncTask for LootPoolRefresh {
     async fn run(&self) {
         let now = Instant::now();
 
-        self.observer.emit(Job {
+        self.bot_ctx.observer().emit(Job {
             job_name: String::from("Loot Pool Refresh"),
             data: format!("{:?}", now)
         });
@@ -37,7 +37,7 @@ impl AsyncTask for DailyRefresh {
     async fn run(&self) {
         let now = Instant::now();
 
-        self.observer.emit(Job {
+        self.bot_ctx.observer().emit(Job {
             job_name: String::from("Daily Refresh"),
             data: format!("{:?}", now)
         });
@@ -53,7 +53,7 @@ impl AsyncTask for DailyRefresh {
 impl Gamba { }
 
 impl Game<GambaData, GambaState> for Gamba {
-    fn new(observer: Arc<Observer>) -> Self {
+    fn new(bot_ctx: Arc<BotContext>) -> Self {
         let mut scheduler = Scheduler::tokio_scheduler_with_current();
 
         let now = Arc::new(Mutex::new(Instant::now()));
@@ -63,7 +63,7 @@ impl Game<GambaData, GambaState> for Gamba {
         scheduler.add_async_task(
             LootPoolRefresh {
                 timestamp: loot_pool_refresh_timestamp.clone(),
-                observer: observer.clone() 
+                bot_ctx: bot_ctx.clone()
             }, 
             periodically::CronSchedule::from_cron_str("0 0 * * * *")
                 .expect(GAMBA_ERR_INVALID_LOOT_POOL_REFRESH_CRON.into()));
@@ -71,7 +71,7 @@ impl Game<GambaData, GambaState> for Gamba {
         scheduler.add_async_task(
             DailyRefresh {
                 timestamp: daily_refresh_timestamp.clone(),
-                observer: observer.clone() 
+                bot_ctx: bot_ctx.clone()
             }, 
             periodically::CronSchedule::from_cron_str("0 0 0 * * *")
                 .expect(GAMBA_ERR_INVALID_DAILY_REFRESH_CRON.into()));
@@ -82,16 +82,19 @@ impl Game<GambaData, GambaState> for Gamba {
         }
     }
 
-    fn get_events(_: Sender<CreateReply>, observer: Arc<Observer>) -> Vec<Box<dyn TickAdvance<GambaData, GambaState>>> {
-        vec![ Box::new(LogTick(observer)) ]
+    fn get_events(_: Sender<CreateReply>, bot_ctx: Arc<BotContext>) -> Vec<Box<dyn TickAdvance<GambaData, GambaState>>> {
+        vec![ Box::new(LogTick(bot_ctx.observer())) ]
     }
 
     fn game_type() -> crate::data::GameType {
         crate::data::GameType::Temporary(Duration::from_secs(GAMBA_DURATION_SECONDS))
     }
 
-    fn initialize_state(&self, _game_data: &GambaData) -> GambaState {
-        let loot_pool = LootBox::generate_loot_pool();
+    fn initialize_state(&self,
+        _game_data: &GambaData,
+        bot_ctx: Arc<BotContext>
+    ) -> GambaState {
+        let loot_pool = LootBox::generate_loot_pool(bot_ctx.rarity_set());
 
         let now = Instant::now();
 
@@ -99,7 +102,10 @@ impl Game<GambaData, GambaState> for Gamba {
             loot_pool,
             last_loot_pool_update: now.clone(),
             last_daily_reset_update: now.clone(),
-            ..Default::default()
+            gamba_mode: GambaMode::Idle,
+            pulls: HashSet::new(),
+            claims: HashSet::new(),
+            dailies: HashSet::new()
         }
     }
 
@@ -138,7 +144,8 @@ impl GambaState {
     pub fn initiate_gamba(
         &mut self,
         user_id: &UserId,
-        gamba: &Gamba) -> Result<EditMessage, BotError> {
+        gamba: &Gamba,
+        rarity_set: &Vec<WeightedRarity>) -> Result<EditMessage, BotError> {
         if self.is_active() {
             return Err(GAMBA_ERR_RUNNING.into());
         }
@@ -155,7 +162,7 @@ impl GambaState {
 
         let gamba_pull_size = GAMBA_PULL_SIZE;
 
-        self.refresh_loot_pool(gamba);
+        self.refresh_loot_pool(gamba, rarity_set);
 
         let reactions = Reaction::reactions().pull(gamba_pull_size);
         let loot_boxes = self.loot_pool.pull(gamba_pull_size);
@@ -204,7 +211,11 @@ impl GambaState {
     }
 
 
-    fn refresh_loot_pool(&mut self, gamba: &Gamba) {
+    fn refresh_loot_pool(
+        &mut self,
+        gamba: &Gamba,
+        rarity_set: &Vec<WeightedRarity>
+    ) {
         let timestamp = gamba.loot_pool_refresh_timestamp
             .lock()
             .unwrap()
@@ -214,7 +225,7 @@ impl GambaState {
             &mut self.last_loot_pool_update,
             timestamp,
             || (self.loot_pool, self.pulls, self.claims) = 
-                (LootBox::generate_loot_pool(), HashSet::new(), HashSet::new()))
+                (LootBox::generate_loot_pool(rarity_set), HashSet::new(), HashSet::new()))
     }
 
     pub fn is_winner(
@@ -272,21 +283,31 @@ impl GambaState {
         }
     }
 
-    pub fn get_info(&mut self, gamba_info_option: GambaInfoOption, gamba: &Gamba) -> String {
+    pub fn get_info(
+        &mut self, 
+        gamba_info_option: GambaInfoOption,
+        gamba: &Gamba,
+        rarity_set: &Vec<WeightedRarity>
+    ) -> String {
         match gamba_info_option {
-            GambaInfoOption::LootPool => self.get_loot_pool(gamba),
+            GambaInfoOption::LootPool => self.get_loot_pool(gamba, rarity_set),
             GambaInfoOption::NextReset => self.get_next_reset(gamba),
-            GambaInfoOption::Rarities => Self::rarities(),
+            GambaInfoOption::Rarities => Self::rarities(rarity_set),
+            GambaInfoOption::Odds => WeightedRarity::describe_odds(rarity_set),
             GambaInfoOption::HowToPlay => Self::how_to_play(),
         }
     }
 
-    fn get_loot_pool(&mut self, gamba: &Gamba) -> String {
-        self.refresh_loot_pool(gamba);
+    fn get_loot_pool(
+        &mut self,
+        gamba: &Gamba,
+        rarity_set: &Vec<WeightedRarity>
+    ) -> String {
+        self.refresh_loot_pool(gamba, rarity_set);
 
         let mut loot_pool = self.loot_pool.clone();
 
-        loot_pool.sort_by(|x, y| x.rarity.cmp(&y.rarity));
+        loot_pool.sort_by(|x, y| x.get_weight().cmp(&y.get_weight()));
 
         match loot_pool.len() {
             0 => String::from("The loot pool is empty"),
@@ -333,11 +354,11 @@ impl GambaState {
         EditMessage::new().content(msg)
     }
 
-    fn rarities() -> String {
-        Rarity::rarities()
+    fn rarities(rarity_set: &Vec<WeightedRarity>) -> String {
+        rarity_set
             .iter()
             .map(|r| {
-                let l = LootBox::from_rarity(r.clone());
+                let l = LootBox::from_weighted_rarity(r.clone());
 
                 format!("{l} - {r}\n")
             })

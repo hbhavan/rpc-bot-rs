@@ -4,18 +4,18 @@ use poise::CreateReply;
 use serenity::model::user::User;
 use tokio::sync::watch::Sender;
 
-use crate::{constants::*, data::{BotError, Game, GameContext, GameData, GameState, TickAdvance, game, observer::Observer}};
+use crate::{constants::*, data::{BotContext, BotError, Game, GameContext, GameData, GameState, TickAdvance, game}};
 use super::*;
 
 impl Fishing {
 }
 
 impl Game<FishingData, FishingState> for Fishing {
-    fn new(_: Arc<Observer>) -> Self {
+    fn new(_: Arc<BotContext>) -> Self {
         Self 
     }
 
-    fn get_events(tx: Sender<CreateReply>, _: Arc<Observer>) -> Vec<Box<dyn TickAdvance<FishingData, FishingState>>> {
+    fn get_events(tx: Sender<CreateReply>, _: Arc<BotContext>) -> Vec<Box<dyn TickAdvance<FishingData, FishingState>>> {
         vec![
             Box::new(MoveFish),
             Box::new(SpawnFish),
@@ -28,7 +28,11 @@ impl Game<FishingData, FishingState> for Fishing {
         game::GameType::Refreshed(600)
     }
 
-    fn initialize_state(&self, _game_data: &FishingData) -> FishingState {
+    fn initialize_state(
+        &self,
+        _game_data: &FishingData,
+        _: Arc<BotContext>
+    ) -> FishingState {
         FishingState {
             players: HashMap::new(),
             fish: HashMap::new(),

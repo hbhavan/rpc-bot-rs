@@ -12,9 +12,9 @@ where
     D: GameData + 'static,
     S: GameState + 'static,
 {
-    pub fn new(observer: Arc<Observer>) -> Self {
+    pub fn new(bot_ctx: Arc<BotContext>) -> Self {
         Self {
-            game: G::new(observer),
+            game: G::new(bot_ctx),
             games: Arc::new(Mutex::new(HashMap::new())),
         }
     }
@@ -45,9 +45,12 @@ where
 
     pub fn new_instance(
         &self,
+        bot_ctx: Arc<BotContext>
     ) -> GameInstance<D, S> {
         let game_data = D::default();
-        let game_state = self.game.initialize_state(&game_data);
+        let game_state = self.game.initialize_state(
+            &game_data,
+            bot_ctx);
 
         let now = Instant::now();
 
@@ -73,8 +76,10 @@ where
         channel_id: ChannelId,
         message_id: MessageId
     ) -> GameInstance<D, S> {
+        let bot_ctx = ctx.data().bot_context();
+
         let game_data = D::default();
-        let game_state = self.game.initialize_state(&game_data);
+        let game_state = self.game.initialize_state(&game_data, bot_ctx.clone());
 
         let now = Instant::now();
 
@@ -88,7 +93,6 @@ where
 
         let http = ctx.serenity_context().http.clone();
         let (tx, rx) = watch::channel(CreateReply::default());
-        let observer = ctx.data().observer();
 
         let game_receiver = Self::spawn_message_receiver(
             http.clone(), 
@@ -100,7 +104,7 @@ where
             tx.clone(),
             task_context,
             G::game_type(),
-            observer);
+            bot_ctx.clone());
 
         GameInstance {
             game_context,
@@ -123,7 +127,7 @@ where
 
         let (tx, rx) = watch::channel(CreateReply::default());
         let http = ctx.serenity_context().http.clone();
-        let observer = ctx.data().observer();
+        let bot_ctx = ctx.data().bot_context();
 
         game_instance.sender = tx.clone();
 
@@ -139,7 +143,7 @@ where
             tx,
             game_instance.game_context.clone(),
             G::game_type(),
-            observer));
+            bot_ctx));
 
         Ok(())
     }
@@ -165,9 +169,9 @@ where
         tx: Sender<CreateReply>,
         task_context: Arc<Mutex<GameContext<D, S>>>,
         game_type: GameType,
-        observer: Arc<Observer>
+        bot_ctx: Arc<BotContext>
     ) -> JoinHandle<()> {
-        let mut events = G::get_events(tx.clone(), observer);
+        let mut events = G::get_events(tx.clone(), bot_ctx);
 
         task_context
             .lock()

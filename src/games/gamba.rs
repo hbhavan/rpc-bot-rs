@@ -1,6 +1,6 @@
 use std::{collections::{HashMap, HashSet}, sync::{Arc, Mutex}, time::{Duration, Instant}};
 use serenity::model::id::UserId;
-use crate::{constants::{GAMBA_LOOT_POOL_SIZE, GAMBA_PULL_SIZE, GAMBA_DURATION_SECONDS}, data::{GameData, GameState}, games::Rarity};
+use crate::{constants::{GAMBA_DURATION_SECONDS, GAMBA_LOOT_POOL_SIZE, GAMBA_PULL_SIZE}, data::{GameData, GameState}, games::{Rarity, WeightedRarity}};
 
 pub struct Gamba {
     daily_refresh_timestamp: Arc<Mutex<Instant>>,
@@ -40,20 +40,6 @@ pub struct GambaState {
 
 impl GameState for GambaState { }
 
-impl Default for GambaState {
-    fn default() -> Self {
-        Self {
-            gamba_mode: GambaMode::Idle,
-            loot_pool: LootBox::generate_loot_pool(),
-            claims: HashSet::new(),
-            pulls: HashSet::new(),
-            dailies: HashSet::new(),
-            last_daily_reset_update: Instant::now(),
-            last_loot_pool_update: Instant::now(),
-        }
-    }
-}
-
 enum GambaMode {
     Active { 
         gamba_rolls: HashMap<Reaction, Arc<LootBox>>,
@@ -86,7 +72,7 @@ pub enum Reaction {
 
 #[derive(Clone)]
 pub struct LootBox {
-    rarity: Rarity
+    weighted_rarity: WeightedRarity
 }
 
 pub mod events;

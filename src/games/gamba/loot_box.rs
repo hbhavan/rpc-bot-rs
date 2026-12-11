@@ -1,29 +1,35 @@
 use std::fmt::Display;
 
-use crate::games::MAX_RARITY_VALUE;
-
 use super::*;
 
 impl LootBox {
-    pub fn generate_loot_pool() -> Vec<Arc<LootBox>> {
+    pub fn from_weighted_rarity(weighted_rarity: WeightedRarity) -> Self {
+        Self {
+            weighted_rarity
+        }
+    }
+
+    pub fn generate_loot_pool(rarity_set: &Vec<WeightedRarity>) -> Vec<Arc<LootBox>> {
         let pool_size = GAMBA_LOOT_POOL_SIZE;
 
         (0..pool_size)
             .into_iter()
-            .map(|_| Arc::new(Self::from_rarity(
-                Rarity::from_u16(rand::random_range(0..MAX_RARITY_VALUE))
-            )))
+            .map(|_| Arc::new(Self::generate(rarity_set)))
             .collect()
     }
 
-    pub fn from_rarity(rarity: Rarity) -> Self {
+    pub fn generate(rarity_set: &Vec<WeightedRarity>) -> Self {
         Self {
-            rarity
+            weighted_rarity: WeightedRarity::generate(rarity_set)
         }
     }
 
     pub fn get_rarity(&self) -> Rarity {
-        self.rarity
+        self.weighted_rarity.rarity()
+    }
+
+    pub fn get_weight(&self) -> u16 {
+        self.weighted_rarity.get_weight()
     }
 }
 
@@ -31,7 +37,7 @@ impl Display for LootBox {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         use Rarity::*;
         
-        let s = match self.rarity {
+        let s = match self.get_rarity() {
             Legendary => "🔱",
             Epic => "♋",
             UltraRare => "🈴",

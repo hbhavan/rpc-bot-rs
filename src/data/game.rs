@@ -1,15 +1,15 @@
-use std::{collections::HashMap, sync::{Arc, Mutex}, time::{Duration, Instant}};
+use std::{collections::{HashMap, HashSet}, sync::{Arc, Mutex}, time::{Duration, Instant}};
 use poise::CreateReply;
 use serenity::model::{id::GuildId, user::User};
 use tokio::{sync::watch::Sender, task::JoinHandle, time::interval};
-use crate::{constants::BOT_EVENTS_MINUTE, data::{BotError, observer::Observer}};
+use crate::{constants::BOT_EVENTS_MINUTE, data::{BotContext, BotError, observer::Observer}, games::WeightedRarity};
 
 pub trait Game<D: GameData, S: GameState> {
-    fn new(observer: Arc<Observer>) -> Self;
+    fn new(bot_ctx: Arc<BotContext>) -> Self;
 
-    fn initialize_state(&self, game_data: &D) -> S;
+    fn initialize_state(&self, game_data: &D, bot_ctx: Arc<BotContext>) -> S;
 
-    fn get_events(tx: Sender<CreateReply>, observer: Arc<Observer>) -> Vec<Box<dyn TickAdvance<D, S>>>;
+    fn get_events(tx: Sender<CreateReply>, bot_ctx: Arc<BotContext>) -> Vec<Box<dyn TickAdvance<D, S>>>;
 
     fn game_type() -> GameType;
 
@@ -33,7 +33,7 @@ pub trait Game<D: GameData, S: GameState> {
 
 pub trait GameData: Default + Send + Sync { }
 
-pub trait GameState: Default + Send + Sync { }
+pub trait GameState: Send + Sync { }
 
 pub struct BotGame<G: Game<D, S>, D: GameData, S: GameState> {
     game: G,

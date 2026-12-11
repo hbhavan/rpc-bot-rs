@@ -40,7 +40,6 @@ pub async fn bot_startup(observer: Arc<Observer>) -> Result<(), BotError> {
                 //pokemon::get_pokemon_species_by_id(),
                 // Admin
                 admin::reset_loot_pool(),
-                admin::get_odds()
             ],
             prefix_options: poise::PrefixFrameworkOptions { 
                 prefix: Some(String::from("!")),
